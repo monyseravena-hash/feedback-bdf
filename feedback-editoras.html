@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feedback — Sistema de Produção de Notas (BdF)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Georgia, serif;
+    background: #f4f4f2;
+    color: #1a1a1a;
+    padding: 40px 20px;
+  }
+
+  header {
+    max-width: 720px;
+    margin: 0 auto 36px;
+    border-bottom: 2px solid #1a1a1a;
+    padding-bottom: 16px;
+  }
+
+  header h1 {
+    font-size: 1.5rem;
+    font-weight: bold;
+    letter-spacing: 0.01em;
+  }
+
+  header p {
+    margin-top: 6px;
+    font-size: 0.9rem;
+    color: #555;
+    font-style: italic;
+  }
+
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .form-card {
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 28px;
+    margin-bottom: 32px;
+  }
+
+  .form-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 160px;
+  }
+
+  label {
+    font-size: 0.8rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #444;
+  }
+
+  select, input[type="text"], textarea {
+    padding: 8px 10px;
+    border: 1px solid #bbb;
+    border-radius: 3px;
+    font-family: Georgia, serif;
+    font-size: 0.95rem;
+    background: #fafafa;
+    color: #1a1a1a;
+    width: 100%;
+  }
+
+  select:focus, input[type="text"]:focus, textarea:focus {
+    outline: 2px solid #1a1a1a;
+    background: #fff;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 100px;
+  }
+
+  .field-full {
+    width: 100%;
+    margin-bottom: 20px;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+
+  button {
+    padding: 10px 22px;
+    border: 2px solid #1a1a1a;
+    border-radius: 3px;
+    font-family: Georgia, serif;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  button.primary {
+    background: #1a1a1a;
+    color: #fff;
+  }
+
+  button.primary:hover {
+    background: #333;
+  }
+
+  button.secondary {
+    background: transparent;
+    color: #1a1a1a;
+  }
+
+  button.secondary:hover {
+    background: #eee;
+  }
+
+  /* Lista de registros */
+
+  .registros-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .registros-header h2 {
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  #lista-registros {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .registro {
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 20px;
+    position: relative;
+  }
+
+  .registro-meta {
+    display: flex;
+    gap: 12px;
+    font-size: 0.8rem;
+    color: #777;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .registro-meta .editora-tag {
+    font-weight: bold;
+    color: #1a1a1a;
+    background: #eee;
+    padding: 2px 8px;
+    border-radius: 2px;
+  }
+
+  .registro-meta .tipo-tag {
+    padding: 2px 8px;
+    border-radius: 2px;
+    background: #f0f0f0;
+  }
+
+  .registro-texto {
+    font-size: 0.95rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+
+  .registro-delete {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: none;
+    border: none;
+    color: #aaa;
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .registro-delete:hover {
+    color: #c00;
+  }
+
+  .vazio {
+    text-align: center;
+    color: #aaa;
+    font-style: italic;
+    padding: 32px;
+    border: 1px dashed #ccc;
+    border-radius: 4px;
+    background: #fff;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #1a1a1a;
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Feedback — Sistema de Produção de Notas</h1>
+  <p>Brasil de Fato · Editoras: Geisa e Rafa · Observações sobre o sistema Claude Code</p>
+</header>
+
+<main>
+
+  <!-- Formulário -->
+  <div class="form-card">
+    <div class="form-row">
+      <div class="field">
+        <label for="editora">Editora</label>
+        <select id="editora">
+          <option value="">Selecione...</option>
+          <option value="Geisa">Geisa</option>
+          <option value="Rafa">Rafa</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="tipo">Tipo de observação</label>
+        <select id="tipo">
+          <option value="Geral">Geral</option>
+          <option value="Problema">Problema</option>
+          <option value="Sugestão">Sugestão</option>
+          <option value="Elogio">Elogio</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="etapa">Etapa do sistema</label>
+        <select id="etapa">
+          <option value="—">—</option>
+          <option value="Extração de pauta">Extração de pauta</option>
+          <option value="Redação da nota">Redação da nota</option>
+          <option value="Revisão">Revisão</option>
+          <option value="Publicação">Publicação</option>
+          <option value="Outra">Outra</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field field-full">
+      <label for="observacao">Observação</label>
+      <textarea id="observacao" placeholder="Descreva o que observou, o que funcionou, o que deu errado, o que poderia ser melhorado..."></textarea>
+    </div>
+
+    <div class="btn-row">
+      <button class="primary" onclick="salvar()">Salvar observação</button>
+      <button class="secondary" onclick="limparFormulario()">Limpar</button>
+    </div>
+  </div>
+
+  <!-- Lista -->
+  <div class="registros-header">
+    <h2>Observações registradas</h2>
+    <div class="btn-row">
+      <button class="secondary" onclick="exportarTXT()">Exportar .txt</button>
+      <button class="secondary" onclick="exportarJSON()">Exportar .json</button>
+    </div>
+  </div>
+
+  <div id="lista-registros">
+    <div class="vazio">Nenhuma observação registrada ainda.</div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'bdf_feedback_notas';
+
+  function carregarDados() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch { return []; }
+  }
+
+  function salvarDados(dados) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(dados));
+  }
+
+  function mostrarToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function renderizar() {
+    const dados = carregarDados();
+    const lista = document.getElementById('lista-registros');
+
+    if (dados.length === 0) {
+      lista.innerHTML = '<div class="vazio">Nenhuma observação registrada ainda.</div>';
+      return;
+    }
+
+    lista.innerHTML = dados.map((item, i) => `
+      <div class="registro">
+        <button class="registro-delete" onclick="excluir(${i})" title="Excluir">✕</button>
+        <div class="registro-meta">
+          <span class="editora-tag">${item.editora}</span>
+          <span class="tipo-tag">${item.tipo}</span>
+          <span>${item.etapa !== '—' ? '· ' + item.etapa : ''}</span>
+          <span>${item.data}</span>
+        </div>
+        <div class="registro-texto">${escapeHtml(item.observacao)}</div>
+      </div>
+    `).join('');
+  }
+
+  function salvar() {
+    const editora = document.getElementById('editora').value;
+    const tipo    = document.getElementById('tipo').value;
+    const etapa   = document.getElementById('etapa').value;
+    const obs     = document.getElementById('observacao').value.trim();
+
+    if (!editora) { mostrarToast('Selecione a editora antes de salvar.'); return; }
+    if (!obs)     { mostrarToast('Escreva uma observação antes de salvar.'); return; }
+
+    const dados = carregarDados();
+    dados.unshift({
+      editora,
+      tipo,
+      etapa,
+      observacao: obs,
+      data: new Date().toLocaleString('pt-BR')
+    });
+    salvarDados(dados);
+    limparFormulario();
+    renderizar();
+    mostrarToast('Observação salva!');
+  }
+
+  function excluir(i) {
+    if (!confirm('Excluir esta observação?')) return;
+    const dados = carregarDados();
+    dados.splice(i, 1);
+    salvarDados(dados);
+    renderizar();
+  }
+
+  function limparFormulario() {
+    document.getElementById('editora').value = '';
+    document.getElementById('tipo').value = 'Geral';
+    document.getElementById('etapa').value = '—';
+    document.getElementById('observacao').value = '';
+  }
+
+  function exportarTXT() {
+    const dados = carregarDados();
+    if (!dados.length) { mostrarToast('Nenhuma observação para exportar.'); return; }
+    const txt = dados.map(d =>
+      `[${d.data}] ${d.editora} · ${d.tipo} · ${d.etapa}\n${d.observacao}`
+    ).join('\n\n---\n\n');
+    baixar('feedback-bdf.txt', txt, 'text/plain');
+  }
+
+  function exportarJSON() {
+    const dados = carregarDados();
+    if (!dados.length) { mostrarToast('Nenhuma observação para exportar.'); return; }
+    baixar('feedback-bdf.json', JSON.stringify(dados, null, 2), 'application/json');
+  }
+
+  function baixar(nome, conteudo, tipo) {
+    const blob = new Blob([conteudo], { type: tipo });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nome;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  renderizar();
+</script>
+
+</body>
+</html>
